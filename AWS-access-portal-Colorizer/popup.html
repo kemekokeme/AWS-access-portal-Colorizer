@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWS access portal Colorizer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+      width: 320px;
+      background: #1a1a2e;
+      color: #e0e0e0;
+    }
+
+    header {
+      background: #16213e;
+      padding: 12px 16px;
+      border-bottom: 2px solid #e47911;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e47911;
+    }
+
+    .aws-icon {
+      width: 20px;
+      height: 20px;
+      background: #e47911;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    .section {
+      padding: 12px 16px;
+      border-bottom: 1px solid #2a2a4a;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .account-info {
+      background: #0f3460;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 4px;
+    }
+
+    .info-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .info-label {
+      color: #888;
+      font-size: 11px;
+      white-space: nowrap;
+      margin-right: 8px;
+      padding-top: 1px;
+    }
+
+    .info-value {
+      color: #e0e0e0;
+      font-size: 12px;
+      font-family: monospace;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .info-value.not-detected {
+      color: #666;
+      font-style: italic;
+      font-family: inherit;
+    }
+
+    .nav-preview {
+      height: 36px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 8px;
+      transition: background-color 0.2s;
+      border: 1px solid #333;
+      font-size: 11px;
+      color: rgba(255,255,255,0.7);
+    }
+
+    .nav-preview-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.4);
+    }
+
+    .color-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .color-picker-wrap {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+    }
+
+    input[type="color"] {
+      width: 48px;
+      height: 48px;
+      border: 2px solid #555;
+      border-radius: 8px;
+      cursor: pointer;
+      padding: 2px;
+      background: #0f3460;
+      flex-shrink: 0;
+    }
+
+    input[type="color"]:hover {
+      border-color: #e47911;
+    }
+
+    .color-picker-wrap:hover input[type="color"] {
+      border-color: #e47911;
+    }
+
+    .eyedropper-icon {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 22px;
+      height: 22px;
+      pointer-events: none;
+      filter: drop-shadow(0 0 2px rgba(0,0,0,0.8));
+      opacity: 0.9;
+    }
+
+    .color-hex-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .color-hex-label {
+      font-size: 10px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .color-hex-input {
+      width: 100%;
+      background: #0f3460;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 8px 10px;
+      color: #e0e0e0;
+      font-family: monospace;
+      font-size: 15px;
+      letter-spacing: 0.05em;
+    }
+
+    .color-hex-input:focus {
+      outline: none;
+      border-color: #e47911;
+    }
+
+    .color-hex-input.invalid {
+      border-color: #e05555;
+      color: #e05555;
+    }
+
+    .preset-colors {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .preset-color {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.1s;
+    }
+
+    .preset-color:hover {
+      border-color: #fff;
+      transform: scale(1.1);
+    }
+
+    .preset-color.selected {
+      border-color: #e47911;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-bottom: 8px;
+    }
+
+    .btn:last-child {
+      margin-bottom: 0;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-apply {
+      background: #16213e;
+      color: #e0e0e0;
+      border: 1px solid #444;
+    }
+
+    .btn-save {
+      background: #e47911;
+      color: #fff;
+    }
+
+    .btn-save:disabled {
+      background: #555;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .mapping-list {
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .mapping-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .mapping-list::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 2px;
+    }
+
+    .mapping-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+      background: #0f3460;
+    }
+
+    .mapping-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      border: 1px solid #444;
+    }
+
+    .mapping-text {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .mapping-account {
+      font-family: monospace;
+      font-size: 12px;
+      color: #e0e0e0;
+    }
+
+    .mapping-role {
+      font-size: 11px;
+      color: #888;
+      word-break: break-all;
+    }
+
+    .mapping-delete {
+      background: none;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+
+    .mapping-delete:hover {
+      color: #e05555;
+      background: #2a1a1a;
+    }
+
+    .empty-message {
+      color: #555;
+      font-style: italic;
+      font-size: 12px;
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    .mapping-edit {
+      background: none;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+
+    .mapping-edit:hover {
+      color: #e47911;
+      background: #2a2010;
+    }
+
+    .mapping-toggle {
+      background: none;
+      border: 1px solid #444;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      line-height: 1.4;
+      min-width: 34px;
+      text-align: center;
+      flex-shrink: 0;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .mapping-toggle.on {
+      color: #4caf50;
+      border-color: #4caf50;
+    }
+
+    .mapping-toggle.off {
+      color: #555;
+      border-color: #444;
+    }
+
+    .mapping-toggle:hover {
+      opacity: 0.8;
+    }
+
+    .mapping-item--disabled .mapping-swatch {
+      opacity: 0.35;
+    }
+
+    .mapping-item--disabled .mapping-account,
+    .mapping-item--disabled .mapping-role {
+      opacity: 0.4;
+    }
+
+    .mapping-item--editing {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .mapping-edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .mapping-edit-input {
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 5px 8px;
+      color: #e0e0e0;
+      font-family: monospace;
+      font-size: 12px;
+    }
+
+    .mapping-edit-input:focus {
+      outline: none;
+      border-color: #e47911;
+    }
+
+    .mapping-edit-color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mapping-edit-color {
+      width: 36px;
+      height: 30px;
+      border: 1px solid #444;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 1px;
+      background: #1a1a2e;
+      flex-shrink: 0;
+    }
+
+    .mapping-edit-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mapping-edit-save {
+      flex: 1;
+      background: #e47911;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 5px 0;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .mapping-edit-save:hover {
+      background: #f5a623;
+    }
+
+    .mapping-edit-cancel {
+      flex: 1;
+      background: transparent;
+      color: #888;
+      border: 1px solid #333;
+      border-radius: 4px;
+      padding: 5px 0;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .mapping-edit-cancel:hover {
+      color: #e0e0e0;
+      border-color: #555;
+    }
+
+    .save-note {
+      font-size: 11px;
+      color: #7a7a7a;
+      margin-top: 6px;
+      margin-bottom: 10px;
+      text-align: left;
+      line-height: 1.3;
+    }
+
+    #status-message {
+      font-size: 12px;
+      padding: 4px 0;
+      min-height: 18px;
+      color: #4caf50;
+      text-align: center;
+    }
+
+    #status-message.error {
+      color: #e05555;
+    }
+
+    .export-import-row {
+      display: flex;
+      gap: 8px;
+    }
+    .export-import-row .btn,
+    .export-import-row .btn-import-label {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0;
+      width: auto;
+      box-sizing: border-box;
+    }
+
+    .btn-export {
+      background: #16213e;
+      color: #e0e0e0;
+      border: 1px solid #444;
+    }
+
+    .btn-import-label {
+      display: inline-flex;
+      border: 1px solid #444;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+      cursor: pointer;
+      background: #16213e;
+      color: #e0e0e0;
+      transition: opacity 0.2s;
+    }
+
+    .btn-import-label:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="aws-icon">AWS</div>
+    <h1>AWS access portal Colorizer</h1>
+  </header>
+
+  <div class="section">
+    <div class="section-title">現在ログイン中のアカウント情報</div>
+    <div class="account-info">
+      <div class="info-row">
+        <span class="info-label">アカウント ID</span>
+        <span class="info-value not-detected" id="detected-account">検出中...</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">ロール名</span>
+        <span class="info-value not-detected" id="detected-role">検出中...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">カラー選択</div>
+    <div class="nav-preview" id="nav-preview">
+      <div class="nav-preview-dot"></div>
+      <div class="nav-preview-dot"></div>
+      <div class="nav-preview-dot"></div>
+      <span>ナビバープレビュー</span>
+    </div>
+    <div class="color-picker-row">
+      <div class="color-picker-wrap">
+        <input type="color" id="color-picker" value="#1a1a2e" title="クリックしてカラーピッカーを開く" />
+        <svg class="eyedropper-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M20.71 5.63l-2.34-2.34a1 1 0 0 0-1.41 0l-3.12 3.12-1.41-1.42-1.42 1.42 1.41 1.41-6.6 6.6A2 2 0 0 0 5 15.88V19a1 1 0 0 0 1 1h3.12a2 2 0 0 0 1.42-.59l6.6-6.6 1.41 1.41 1.42-1.42-1.42-1.41 3.12-3.12a1 1 0 0 0 0-1.64z" fill="white"/>
+          <circle cx="4" cy="20" r="2" fill="white"/>
+        </svg>
+      </div>
+      <div class="color-hex-wrap">
+        <span class="color-hex-label">カラーコード（HEX）</span>
+        <input type="text" class="color-hex-input" id="color-hex" value="#1a1a2e" maxlength="7" placeholder="#rrggbb" spellcheck="false" />
+      </div>
+    </div>
+    <div class="preset-colors" id="preset-colors">
+    </div>
+  </div>
+
+  <div class="section">
+    <button class="btn btn-apply" id="btn-apply">現在のタブに適用してみる</button>
+    <button class="btn btn-save" id="btn-save" disabled>このアカウント/ロールのカラーを保存</button>
+    <div id="status-message"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">保存済みカラー</div>
+    <div class="save-note">(注) ロール名を「*」として保存すると、そのアカウントにログインしているどのロールであっても保存したカラーが適用されます。</div>
+    <div class="mapping-list" id="mapping-list">
+      <div class="empty-message">保存されたカラーはありません</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">保存済みカラーのエクスポート / インポート</div>
+    <div class="export-import-row">
+      <button class="btn btn-export" id="btn-export">エクスポート</button>
+      <label class="btn-import-label" for="import-file-input">インポート</label>
+      <input type="file" id="import-file-input" accept=".json" style="display:none" />
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "AWS access portal Colorizer",
+  "version": "1.0.0",
+  "description": "Identity Center (SSO) 環境で AWS access portal の上部バーの色をアカウント/ロールごとに変更します。",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "*://*.console.aws.amazon.com/*",
+    "*://*.awsapps.com/*",
+    "*://*.signin.aws.amazon.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AWS access portal Colorizer"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.console.aws.amazon.com/*",
+        "*://*.awsapps.com/*",
+        "*://*.signin.aws.amazon.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
