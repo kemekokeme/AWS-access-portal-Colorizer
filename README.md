@@ -4,4 +4,4 @@ AWS Identity Center を使って複数アカウント／ロールを切り替え
 
 設定方法などの詳細は、以下の記事をご参照ください。
 
-[「あ、本番だった」を防げ！コピペで動く AWS Console色分け拡張機能を作った話]()
+[「あ、本番だった」を防げ！コピペで動く AWS Console色分け拡張機能を作った話](https://qiita.com/AyaKunisawa/items/6ceae87c754a4b19178f)
